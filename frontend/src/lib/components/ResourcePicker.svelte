@@ -31,6 +31,8 @@
 		datatableAsPgResource?: boolean
 		workspace?: string | undefined
 		disableChatOffset?: boolean
+		error?: boolean
+		open?: boolean
 	}
 
 	let {
@@ -51,7 +53,9 @@
 		excludedValues = undefined,
 		datatableAsPgResource = false,
 		workspace = undefined,
-		disableChatOffset = false
+		disableChatOffset = false,
+		error = false,
+		open = $bindable(false)
 	}: Props = $props()
 
 	let effectiveWorkspace = $derived(workspace ?? $workspaceStore!)
@@ -221,6 +225,8 @@
 		<Select
 			{disabled}
 			{disablePortal}
+			{error}
+			bind:open
 			bind:value={
 				() => value,
 				(v) => {

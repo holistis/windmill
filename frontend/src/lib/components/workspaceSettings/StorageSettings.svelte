@@ -49,6 +49,9 @@
 		| { open: true; storage: S3ResourceSettingsItem } = $state({ open: false })
 
 	let s3FileViewer: any | undefined = $state()
+	let primaryPickerOpen = $state(false)
+
+	let primaryStorageMissing = $derived(emptyString(s3ResourceSettings?.resourcePath))
 
 	async function editWindmillLFSSettings(): Promise<void> {
 		const large_file_storage = convertFrontendToBackendSetting(s3ResourceSettings)
@@ -161,27 +164,27 @@
 						<div class="flex gap-2">
 							<div class="relative">
 								{#if tableRow[1].resourceType === 'filesystem'}
-								<Select
-									items={[{ value: 'filesystem', label: 'Filesystem' }]}
-									value={'filesystem'}
-									disabled
-									id="storage-resource-type-select"
-									class="w-40"
-								/>
-							{:else}
-								<Select
-									items={[
-										{ value: 's3', label: 'S3' },
-										{ value: 'azure_blob', label: 'Azure Blob' },
-										{ value: 's3_aws_oidc', label: 'AWS OIDC' },
-										{ value: 'azure_workload_identity', label: 'Azure Workload Identity' },
-										{ value: 'gcloud_storage', label: 'Google Cloud Storage' }
-									]}
-									bind:value={tableRow[1].resourceType}
-									id="storage-resource-type-select"
-									class="w-40"
-								/>
-							{/if}
+									<Select
+										items={[{ value: 'filesystem', label: 'Filesystem' }]}
+										value={'filesystem'}
+										disabled
+										id="storage-resource-type-select"
+										class="w-40"
+									/>
+								{:else}
+									<Select
+										items={[
+											{ value: 's3', label: 'S3' },
+											{ value: 'azure_blob', label: 'Azure Blob' },
+											{ value: 's3_aws_oidc', label: 'AWS OIDC' },
+											{ value: 'azure_workload_identity', label: 'Azure Workload Identity' },
+											{ value: 'gcloud_storage', label: 'Google Cloud Storage' }
+										]}
+										bind:value={tableRow[1].resourceType}
+										id="storage-resource-type-select"
+										class="w-40"
+									/>
+								{/if}
 							</div>
 							<div class="flex flex-1">
 								{#if tableRow[1].resourceType === 'filesystem'}
@@ -189,6 +192,14 @@
 										class="flex-1"
 										value={tableRow[1].resourcePath ?? ''}
 										inputProps={{ disabled: true, placeholder: 'Filesystem path' }}
+									/>
+								{:else if tableRow[0] === null}
+									<ResourcePicker
+										class="flex-1"
+										bind:value={tableRow[1].resourcePath}
+										resourceType={tableRow[1].resourceType}
+										error={primaryStorageMissing}
+										bind:open={primaryPickerOpen}
 									/>
 								{:else}
 									<ResourcePicker
@@ -223,19 +234,15 @@
 									class="cursor-not-allowed"
 								>
 									{#snippet trigger()}
-
-											<ExploreAssetButton asset={{ kind: 's3object', path: '' }} disabled />
-
-																	{/snippet}
+										<ExploreAssetButton asset={{ kind: 's3object', path: '' }} disabled />
+									{/snippet}
 									{#snippet content()}
-
-											{#if emptyString(tableRow[1].resourcePath)}
-												Please select a storage resource
-											{:else if isDirty(tableRow[0])}
-												Please save your changes
-											{/if}
-
-																	{/snippet}
+										{#if emptyString(tableRow[1].resourcePath)}
+											Please select a storage resource
+										{:else if isDirty(tableRow[0])}
+											Please save your changes
+										{/if}
+									{/snippet}
 								</Popover>
 							{:else}
 								<ExploreAssetButton
@@ -295,19 +302,15 @@
 						</Button>
 					{/snippet}
 					<div class="flex justify-center w-full">
-						{#if !s3ResourceSettings.resourcePath}
-							<Popover
-								class="cursor-not-allowed"
-								openOnHover
-								contentClasses="p-2 text-xs text-secondary"
+						{#if primaryStorageMissing}
+							<Button
+								size="sm"
+								btnClasses="max-w-fit"
+								variant="accent"
+								on:click={() => (primaryPickerOpen = true)}
 							>
-								{#snippet trigger()}
-									{@render addSecondaryStorageBtn()}
-								{/snippet}
-								{#snippet content()}
-									Setup a primary storage to use secondary storages
-								{/snippet}
-							</Popover>
+								<Plus /> Add primary storage
+							</Button>
 						{:else}
 							{@render addSecondaryStorageBtn()}
 						{/if}
